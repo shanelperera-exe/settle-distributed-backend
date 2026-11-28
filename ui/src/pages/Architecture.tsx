@@ -178,8 +178,8 @@ const DbNode = ({ data }: any) => (
     </div>
     <span className="text-xl font-bold text-[var(--text)] tracking-wider">{data.label}</span>
     <div className="flex flex-col items-center gap-1.5">
-        <span className={`text-xs text-[var(--background)] px-2.5 py-0.5 font-bold uppercase tracking-widest rounded shadow-sm ${data.role === 'PRIMARY' ? 'bg-[#336791]' : 'bg-[var(--text-muted)]'}`}>
-          {data.role || 'REPLICA'}
+        <span className={`text-xs text-[var(--background)] px-2.5 py-0.5 font-bold uppercase tracking-widest rounded shadow-sm ${data.role === 'LEADER DB' ? 'bg-[#336791]' : 'bg-[var(--text-muted)]'}`}>
+          {data.role || 'FOLLOWER DB'}
         </span>
         {data.port && (
           <div className="flex flex-col items-center gap-1.5 mt-2">
@@ -349,11 +349,11 @@ const initialNodes: Node[] = [
   { id: 'node-4', type: 'app', position: { x: 710, y: 300 }, data: { label: 'settle-node-4' } },
   { id: 'node-5', type: 'app', position: { x: 930, y: 300 }, data: { label: 'settle-node-5' } },
 
-  { id: 'db-1', type: 'db', position: { x: 490, y: 550 }, data: { label: 'postgres-1' } },
-  { id: 'db-2', type: 'db', position: { x: 50, y: 780 }, data: { label: 'postgres-2' } },
-  { id: 'db-3', type: 'db', position: { x: 340, y: 780 }, data: { label: 'postgres-3' } },
-  { id: 'db-4', type: 'db', position: { x: 640, y: 780 }, data: { label: 'postgres-4' } },
-  { id: 'db-5', type: 'db', position: { x: 930, y: 780 }, data: { label: 'postgres-5' } },
+  { id: 'db-1', type: 'db', position: { x: 50, y: 650 }, data: { label: 'postgres-1' } },
+  { id: 'db-2', type: 'db', position: { x: 270, y: 650 }, data: { label: 'postgres-2' } },
+  { id: 'db-3', type: 'db', position: { x: 490, y: 650 }, data: { label: 'postgres-3' } },
+  { id: 'db-4', type: 'db', position: { x: 710, y: 650 }, data: { label: 'postgres-4' } },
+  { id: 'db-5', type: 'db', position: { x: 930, y: 650 }, data: { label: 'postgres-5' } },
 
   { id: 'obs', type: 'obs', position: { x: 1200, y: 300 }, data: { label: 'Telemetry & Logs' } },
 ];
@@ -393,11 +393,6 @@ const initialEdges: Edge[] = [
   { id: 'e-n3-db', source: 'node-3', sourceHandle: 'bottom', target: 'db-3', animated: true, label: 'TCP / 5432', ...labelProps, style: { stroke: '#336791', strokeWidth: 2 } },
   { id: 'e-n4-db', source: 'node-4', sourceHandle: 'bottom', target: 'db-4', animated: true, label: 'TCP / 5432', ...labelProps, style: { stroke: '#336791', strokeWidth: 2 } },
   { id: 'e-n5-db', source: 'node-5', sourceHandle: 'bottom', target: 'db-5', animated: true, label: 'TCP / 5432', ...labelProps, style: { stroke: '#336791', strokeWidth: 2 } },
-
-  { id: 'e-repl-1', source: 'db-1', sourceHandle: 'bottom-source', target: 'db-2', targetHandle: 'bottom-target', animated: true, label: 'WAL Replication', ...labelProps, style: { stroke: '#336791', strokeWidth: 2, strokeDasharray: '5 5' } },
-  { id: 'e-repl-2', source: 'db-1', sourceHandle: 'bottom-source', target: 'db-3', targetHandle: 'bottom-target', animated: true, label: 'WAL Replication', ...labelProps, style: { stroke: '#336791', strokeWidth: 2, strokeDasharray: '5 5' } },
-  { id: 'e-repl-3', source: 'db-1', sourceHandle: 'bottom-source', target: 'db-4', targetHandle: 'bottom-target', animated: true, label: 'WAL Replication', ...labelProps, style: { stroke: '#336791', strokeWidth: 2, strokeDasharray: '5 5' } },
-  { id: 'e-repl-4', source: 'db-1', sourceHandle: 'bottom-source', target: 'db-5', targetHandle: 'bottom-target', animated: true, label: 'WAL Replication', ...labelProps, style: { stroke: '#336791', strokeWidth: 2, strokeDasharray: '5 5' } },
 
   { id: 'e-n5-obs', source: 'node-5', target: 'obs', animated: true, label: 'UDP / TCP', ...labelProps, style: { stroke: '#a855f7', strokeWidth: 1, strokeDasharray: '4 4' } },
   { id: 'e-n4-obs', source: 'node-4', target: 'obs', animated: true, label: 'UDP / TCP', ...labelProps, style: { stroke: '#a855f7', strokeWidth: 1, strokeDasharray: '4 4' } },
@@ -586,7 +581,7 @@ export default function Architecture() {
                 data: {
                   ...n.data,
                   status: dbInfo ? dbInfo.status : 'DOWN',
-                  role: dbInfo ? dbInfo.role : 'REPLICA',
+                  role: dbInfo ? dbInfo.role : 'FOLLOWER DB',
                   port: 5432,
                 },
               };

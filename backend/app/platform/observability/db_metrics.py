@@ -1,58 +1,53 @@
 import psycopg2
 import time
-import random
 import logging
 from typing import Dict, Any, List
 
 logger = logging.getLogger(__name__)
 
-def get_db_metrics(host: str, port: int, user: str, password: str, dbname: str) -> Dict[str, Any]:
+def get_db_metrics(
+    host: str,
+    port: int,
+    user: str,
+    password: str,
+    dbname: str,
+    role: str = "FOLLOWER DB",
+) -> Dict[str, Any]:
     try:
+        start = time.perf_counter()
         conn = psycopg2.connect(host=host, port=port, user=user, password=password, dbname=dbname, connect_timeout=2)
         conn.autocommit = True
         cur = conn.cursor()
-        
-        # Role
-        role = "PRIMARY" if host == "postgres-1" else "REPLICA"
-        
+
+        # Real DB round-trip query latency in ms
+        cur.execute("SELECT 1;")
+        cur.fetchone()
+        latency_ms = round((time.perf_counter() - start) * 1000, 2)
+
         # Connections
         cur.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend';")
         connections = cur.fetchone()[0]
-        
-        # TPS (xact_commit + xact_rollback)
+
+        # Total committed + rolled-back transactions
         cur.execute("SELECT sum(xact_commit + xact_rollback) FROM pg_stat_database;")
         tps = cur.fetchone()[0] or 0
-        
-        # Storage
+
+        # Actual PostgreSQL storage size in MB
         cur.execute("SELECT sum(pg_database_size(datname)) FROM pg_database;")
         storage_bytes = float(cur.fetchone()[0] or 0)
-        storage_gb = storage_bytes / (1024 ** 3)
-        storage_percent = min(100.0, (storage_gb / 10.0) * 100) # Mock 10GB disk
-        
-        # Latency (Replication Lag in ms)
-        latency = 0
-        if role == "REPLICA":
-            try:
-                cur.execute("SELECT extract(epoch from now() - pg_last_xact_replay_timestamp()) * 1000;")
-                res = cur.fetchone()
-                latency = int(res[0]) if res and res[0] else 0
-            except Exception:
-                latency = 0
-                
+        storage_mb = round(storage_bytes / (1024 ** 2), 2)
 
-        
         cur.close()
         conn.close()
-        
+
         return {
             "id": host,
             "role": role,
             "status": "HEALTHY",
             "connections": connections,
-
-            "storage": storage_percent,
+            "storage": storage_mb,
             "tps": float(tps),
-            "latency": latency
+            "latency": latency_ms,
         }
     except Exception as e:
         logger.error(f"Failed to fetch metrics for {host}: {e}")
@@ -61,10 +56,9 @@ def get_db_metrics(host: str, port: int, user: str, password: str, dbname: str) 
             "role": "UNKNOWN",
             "status": "DOWN",
             "connections": 0,
-
             "storage": 0.0,
             "tps": 0.0,
-            "latency": 0
+            "latency": 0.0,
         }
 
 def get_slow_queries(host: str, port: int, user: str, password: str, dbname: str) -> List[Dict[str, Any]]:

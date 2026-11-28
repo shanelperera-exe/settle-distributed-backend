@@ -58,7 +58,7 @@ services:
     image: redis:7-alpine
     container_name: redis
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6380}:6379"
     networks:
       - settle-net
     healthcheck:
@@ -330,6 +330,9 @@ services:
     privileged: true
     pid: host
     cgroup: host
+    command:
+      - "--docker_only=true"
+      - "--disable_metrics=disk,diskIO,advtcp,cpu_topology,hugetlb,memory_numa,process,referenced_memory,resctrl,sched,tcp,udp"
     devices:
       - /dev/kmsg
     volumes:
@@ -354,6 +357,7 @@ services:
       - "9100:9100"
     command:
       - "--path.rootfs=/host"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc|run|mnt/wsl)($$|/)"
     volumes:
       - /:/host:ro
     restart: unless-stopped
